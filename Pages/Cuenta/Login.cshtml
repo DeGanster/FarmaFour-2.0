@@ -1,4 +1,4 @@
-@page
+@page "/login"
 @model Farmafour.Pages.Cuenta.LoginModel
 @{
     Layout = null;
@@ -40,6 +40,7 @@
 
         <form method="post">
             @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
 
             @if (!string.IsNullOrEmpty(Model.Error))
             {

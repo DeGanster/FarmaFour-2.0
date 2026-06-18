@@ -11,6 +11,8 @@ public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
     [BindProperty]
     public InputModel Input { get; set; } = new();
 
+    public string? ReturnUrl { get; set; }
+
     public string? Error { get; set; }
 
     public class InputModel
@@ -24,15 +26,22 @@ public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
         public string Password { get; set; } = string.Empty;
     }
 
+    public void OnGet(string? returnUrl = null)
+    {
+        ReturnUrl = returnUrl ?? "/";
+    }
+
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
     {
+        ReturnUrl = returnUrl ?? "/";
+
         if (!ModelState.IsValid) return Page();
 
         var result = await signInManager.PasswordSignInAsync(
             Input.Email, Input.Password, isPersistent: false, lockoutOnFailure: false);
 
         if (result.Succeeded)
-            return LocalRedirect(returnUrl ?? "/");
+            return LocalRedirect(ReturnUrl);
 
         Error = "Correo o contraseña incorrectos.";
         return Page();
