@@ -1,0 +1,308 @@
+@page "/reportes"
+@inject IMedicamentoService MedicamentoService
+@inject ILoteService LoteService
+@inject IMovimientoService MovimientoService
+@inject ICategoriaService CategoriaService
+
+<PageTitle>Reportes - FarmaFour</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><span class="oi oi-bar-chart" aria-hidden="true"></span> Reportes</h2>
+</div>
+
+@{
+    var cssInv = tabActivo == "inventario" ? "active" : "";
+    var cssMov = tabActivo == "movimientos" ? "active" : "";
+    var cssLot = tabActivo == "lotes" ? "active" : "";
+}
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link @cssInv" @onclick='() => CambiarTab("inventario")'>
+            Inventario Actual
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @cssMov" @onclick='() => CambiarTab("movimientos")'>
+            Movimientos
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @cssLot" @onclick='() => CambiarTab("lotes")'>
+            Estado de Lotes
+        </button>
+    </li>
+</ul>
+
+@if (cargando)
+{
+    <div class="text-center p-5">
+        <div class="spinner-border text-success" role="status"></div>
+    </div>
+}
+else if (tabActivo == "inventario")
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <strong>Inventario de Medicamentos</strong>
+            <div class="d-flex gap-2">
+                <select class="form-select form-select-sm" style="width:200px;" @onchange="OnCategoriaInventarioChanged">
+                    <option value="0">Todas las categorías</option>
+                    @foreach (var cat in categorias)
+                    {
+                        <option value="@cat.Id">@cat.Nombre</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Medicamento</th>
+                        <th>Categoría</th>
+                        <th>Laboratorio</th>
+                        <th>Unidad</th>
+                        <th class="text-center">Stock Actual</th>
+                        <th class="text-center">Stock Mínimo</th>
+                        <th class="text-end">Precio Venta</th>
+                        <th class="text-end">Valor Inventario</th>
+                        <th class="text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var med in medicamentosFiltradosReporte)
+                    {
+                        <tr class="@(med.StockActual <= med.StockMinimo ? "table-warning" : "")">
+                            <td><strong>@med.Nombre</strong></td>
+                            <td>@med.Categoria?.Nombre</td>
+                            <td>@med.Laboratorio</td>
+                            <td>@med.UnidadMedida</td>
+                            <td class="text-center">
+                                <span class="badge @(med.StockActual == 0 ? "bg-danger" : med.StockActual <= med.StockMinimo ? "bg-warning text-dark" : "bg-success")">
+                                    @med.StockActual
+                                </span>
+                            </td>
+                            <td class="text-center">@med.StockMinimo</td>
+                            <td class="text-end">RD$ @med.PrecioVenta.ToString("N2")</td>
+                            <td class="text-end">RD$ @((med.StockActual * med.PrecioVenta).ToString("N2"))</td>
+                            <td class="text-center">
+                                <span class="badge @(med.Activo ? "bg-success" : "bg-secondary")">
+                                    @(med.Activo ? "Activo" : "Inactivo")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="7" class="text-end">Total Valor Inventario:</td>
+                        <td class="text-end">RD$ @(medicamentosFiltradosReporte.Sum(m => m.StockActual * m.PrecioVenta).ToString("N2"))</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <div class="card-footer text-muted small">
+            @medicamentosFiltradosReporte.Count medicamento(s)
+        </div>
+    </div>
+}
+else if (tabActivo == "movimientos")
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <strong>Historial de Movimientos</strong>
+            <div class="d-flex gap-2 align-items-center">
+                <label class="form-label mb-0 small">Desde:</label>
+                <input type="date" class="form-control form-control-sm" style="width:150px;"
+                       value="@GetDateString(fechaInicioReporte)"
+                       @onchange="OnFechaInicioReporteChanged" />
+                <label class="form-label mb-0 small">Hasta:</label>
+                <input type="date" class="form-control form-control-sm" style="width:150px;"
+                       value="@GetDateString(fechaFinReporte)"
+                       @onchange="OnFechaFinReporteChanged" />
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th class="text-center">Tipo</th>
+                        <th>Medicamento</th>
+                        <th>N° Lote</th>
+                        <th class="text-center">Cantidad</th>
+                        <th class="text-end">Precio Unit.</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var mov in movimientosFiltradosReporte)
+                    {
+                        <tr>
+                            <td>@mov.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-center">
+                                <span class="badge @(mov.Tipo == TipoMovimiento.Entrada ? "bg-success" : "bg-danger")">
+                                    @mov.Tipo.ToString()
+                                </span>
+                            </td>
+                            <td>@mov.Medicamento?.Nombre</td>
+                            <td><code>@mov.Lote?.NumeroLote</code></td>
+                            <td class="text-center">@mov.Cantidad</td>
+                            <td class="text-end">RD$ @mov.PrecioUnitario.ToString("N2")</td>
+                            <td class="text-end">RD$ @((mov.Cantidad * mov.PrecioUnitario).ToString("N2"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="4">Total Entradas: @movimientosFiltradosReporte.Count(m => m.Tipo == TipoMovimiento.Entrada)</td>
+                        <td class="text-center">@movimientosFiltradosReporte.Where(m => m.Tipo == TipoMovimiento.Entrada).Sum(m => m.Cantidad)</td>
+                        <td colspan="2"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="4">Total Salidas: @movimientosFiltradosReporte.Count(m => m.Tipo == TipoMovimiento.Salida)</td>
+                        <td class="text-center">@movimientosFiltradosReporte.Where(m => m.Tipo == TipoMovimiento.Salida).Sum(m => m.Cantidad)</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <div class="card-footer text-muted small">@movimientosFiltradosReporte.Count movimiento(s)</div>
+    </div>
+}
+else if (tabActivo == "lotes")
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <strong>Estado General de Lotes</strong>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Medicamento</th>
+                        <th>N° Lote</th>
+                        <th>Proveedor</th>
+                        <th class="text-center">Cant. Inicial</th>
+                        <th class="text-center">Disponible</th>
+                        <th class="text-center">Consumido</th>
+                        <th>F. Vencimiento</th>
+                        <th class="text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var lote in todosLotes)
+                    {
+                        var esVencido = lote.FechaVencimiento < DateTime.Today;
+                        var diasRestantes = (lote.FechaVencimiento - DateTime.Today).Days;
+                        <tr class="@(esVencido ? "table-danger" : diasRestantes <= 30 ? "table-warning" : "")">
+                            <td><strong>@lote.Medicamento?.Nombre</strong></td>
+                            <td><code>@lote.NumeroLote</code></td>
+                            <td>@lote.Proveedor?.Nombre</td>
+                            <td class="text-center">@lote.CantidadInicial</td>
+                            <td class="text-center">
+                                <span class="badge @(lote.CantidadDisponible == 0 ? "bg-secondary" : "bg-success")">
+                                    @lote.CantidadDisponible
+                                </span>
+                            </td>
+                            <td class="text-center">@(lote.CantidadInicial - lote.CantidadDisponible)</td>
+                            <td>@lote.FechaVencimiento.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">
+                                @if (esVencido)
+                                {
+                                    <span class="badge bg-danger">VENCIDO</span>
+                                }
+                                else if (diasRestantes <= 30)
+                                {
+                                    <span class="badge bg-warning text-dark">@diasRestantes días</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Vigente</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer text-muted small">@todosLotes.Count lote(s)</div>
+    </div>
+}
+
+@code {
+    private string tabActivo = "inventario";
+    private bool cargando = true;
+
+    private List<Medicamento> medicamentos = new();
+    private List<Medicamento> medicamentosFiltradosReporte = new();
+    private List<Categoria> categorias = new();
+    private int filtroCategReporte = 0;
+
+    private List<Movimiento> movimientos = new();
+    private List<Movimiento> movimientosFiltradosReporte = new();
+    private DateTime? fechaInicioReporte;
+    private DateTime? fechaFinReporte;
+
+    private List<Lote> todosLotes = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        medicamentos = await MedicamentoService.GetAllWithCategoriaAsync();
+        categorias = await CategoriaService.GetAllAsync();
+        movimientos = await MovimientoService.GetAllWithDetailsAsync();
+        todosLotes = await LoteService.GetAllWithDetailsAsync();
+        medicamentosFiltradosReporte = new List<Medicamento>(medicamentos);
+        movimientosFiltradosReporte = new List<Movimiento>(movimientos);
+        cargando = false;
+    }
+
+    private async Task CambiarTab(string tab)
+    {
+        tabActivo = tab;
+        cargando = true;
+        StateHasChanged();
+        medicamentos = await MedicamentoService.GetAllWithCategoriaAsync();
+        movimientos = await MovimientoService.GetAllWithDetailsAsync();
+        todosLotes = await LoteService.GetAllWithDetailsAsync();
+        FiltrarInventarioReporte();
+        FiltrarMovimientosReporte();
+        cargando = false;
+    }
+
+    private void FiltrarInventarioReporte()
+    {
+        medicamentosFiltradosReporte = medicamentos
+            .Where(m => filtroCategReporte == 0 || m.CategoriaId == filtroCategReporte)
+            .ToList();
+    }
+
+    private void FiltrarMovimientosReporte()
+    {
+        movimientosFiltradosReporte = movimientos
+            .Where(m => (fechaInicioReporte == null || m.Fecha.Date >= fechaInicioReporte.Value.Date) &&
+                        (fechaFinReporte == null || m.Fecha.Date <= fechaFinReporte.Value.Date))
+            .ToList();
+    }
+
+    private void OnCategoriaInventarioChanged(ChangeEventArgs e)
+    {
+        filtroCategReporte = int.TryParse(e.Value?.ToString(), out var v) ? v : 0;
+        FiltrarInventarioReporte();
+    }
+
+    private static string GetDateString(DateTime? date) => date?.ToString("yyyy-MM-dd") ?? "";
+
+    private void OnFechaInicioReporteChanged(ChangeEventArgs e)
+    {
+        fechaInicioReporte = string.IsNullOrEmpty(e.Value?.ToString()) ? null : DateTime.Parse(e.Value!.ToString()!);
+        FiltrarMovimientosReporte();
+    }
+
+    private void OnFechaFinReporteChanged(ChangeEventArgs e)
+    {
+        fechaFinReporte = string.IsNullOrEmpty(e.Value?.ToString()) ? null : DateTime.Parse(e.Value!.ToString()!);
+        FiltrarMovimientosReporte();
+    }
+}

@@ -1,0 +1,217 @@
+@page "/alertas"
+@inject ILoteService LoteService
+@inject IMedicamentoService MedicamentoService
+
+<PageTitle>Alertas - FarmaFour</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><span class="oi oi-bell" aria-hidden="true"></span> Centro de Alertas</h2>
+    <button class="btn btn-outline-secondary" @onclick="Recargar">
+        <span class="oi oi-reload" aria-hidden="true"></span> Actualizar
+    </button>
+</div>
+
+@if (cargando)
+{
+    <div class="text-center p-5">
+        <div class="spinner-border text-warning" role="status"></div>
+        <p class="mt-2 text-muted">Verificando alertas...</p>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-danger text-center">
+                <div class="card-body">
+                    <h1 class="display-4 text-danger">@lotesVencidos.Count</h1>
+                    <p class="text-danger fw-semibold mb-0">Lotes Vencidos</p>
+                    <small class="text-muted">Con unidades disponibles</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-warning text-center">
+                <div class="card-body">
+                    <h1 class="display-4 text-warning">@lotesProximos.Count</h1>
+                    <p class="text-warning fw-semibold mb-0">Vencen en 30 días</p>
+                    <small class="text-muted">Lotes próximos a vencer</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-primary text-center">
+                <div class="card-body">
+                    <h1 class="display-4 text-primary">@medicamentosBajoStock.Count</h1>
+                    <p class="text-primary fw-semibold mb-0">Stock Bajo</p>
+                    <small class="text-muted">Por debajo del mínimo</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (lotesVencidos.Any())
+    {
+        <div class="card border-danger shadow-sm mb-4">
+            <div class="card-header bg-danger text-white">
+                <span class="oi oi-warning" aria-hidden="true"></span>
+                <strong> Lotes VENCIDOS con Stock Disponible (@lotesVencidos.Count)</strong>
+                <small class="ms-2">— Estos productos no deben despacharse</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>N° Lote</th>
+                            <th>Proveedor</th>
+                            <th class="text-center">Disponible</th>
+                            <th>Fecha Vencimiento</th>
+                            <th>Días Vencido</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var lote in lotesVencidos)
+                        {
+                            <tr class="table-danger">
+                                <td><strong>@lote.Medicamento?.Nombre</strong></td>
+                                <td><code>@lote.NumeroLote</code></td>
+                                <td>@lote.Proveedor?.Nombre</td>
+                                <td class="text-center"><span class="badge bg-danger">@lote.CantidadDisponible</span></td>
+                                <td>@lote.FechaVencimiento.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    <span class="badge bg-danger">
+                                        @((DateTime.Today - lote.FechaVencimiento).Days) días
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (lotesProximos.Any())
+    {
+        <div class="card border-warning shadow-sm mb-4">
+            <div class="card-header bg-warning text-dark">
+                <span class="oi oi-clock" aria-hidden="true"></span>
+                <strong> Lotes Próximos a Vencer – 30 días (@lotesProximos.Count)</strong>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>N° Lote</th>
+                            <th>Proveedor</th>
+                            <th class="text-center">Disponible</th>
+                            <th>Fecha Vencimiento</th>
+                            <th>Días Restantes</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var lote in lotesProximos)
+                        {
+                            var dias = (lote.FechaVencimiento - DateTime.Today).Days;
+                            <tr class="@(dias <= 7 ? "table-danger" : "table-warning")">
+                                <td><strong>@lote.Medicamento?.Nombre</strong></td>
+                                <td><code>@lote.NumeroLote</code></td>
+                                <td>@lote.Proveedor?.Nombre</td>
+                                <td class="text-center"><span class="badge bg-primary">@lote.CantidadDisponible</span></td>
+                                <td>@lote.FechaVencimiento.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    <span class="badge @(dias <= 7 ? "bg-danger" : "bg-warning text-dark")">
+                                        @dias días
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="/movimientos/salida" class="btn btn-sm btn-outline-danger">
+                                        Despachar
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (medicamentosBajoStock.Any())
+    {
+        <div class="card border-primary shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <span class="oi oi-arrow-bottom" aria-hidden="true"></span>
+                <strong> Medicamentos con Stock Bajo (@medicamentosBajoStock.Count)</strong>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>Categoría</th>
+                            <th class="text-center">Stock Actual</th>
+                            <th class="text-center">Stock Mínimo</th>
+                            <th class="text-center">Diferencia</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var med in medicamentosBajoStock)
+                        {
+                            <tr class="@(med.StockActual == 0 ? "table-danger" : "table-warning")">
+                                <td><strong>@med.Nombre</strong></td>
+                                <td><span class="badge bg-secondary">@med.Categoria?.Nombre</span></td>
+                                <td class="text-center">
+                                    <span class="badge @(med.StockActual == 0 ? "bg-danger" : "bg-warning text-dark") fs-6">
+                                        @med.StockActual
+                                    </span>
+                                </td>
+                                <td class="text-center">@med.StockMinimo</td>
+                                <td class="text-center">
+                                    <span class="text-danger fw-bold">-@(med.StockMinimo - med.StockActual)</span>
+                                </td>
+                                <td>
+                                    <a href="/movimientos/entrada" class="btn btn-sm btn-outline-success">
+                                        <span class="oi oi-plus" aria-hidden="true"></span> Registrar Entrada
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (!lotesVencidos.Any() && !lotesProximos.Any() && !medicamentosBajoStock.Any())
+    {
+        <div class="alert alert-success text-center p-4">
+            <span class="oi oi-check" aria-hidden="true" style="font-size:2rem;"></span>
+            <h4 class="mt-2">¡Todo en orden!</h4>
+            <p class="mb-0">No hay alertas activas en este momento. El inventario se encuentra en buen estado.</p>
+        </div>
+    }
+}
+
+@code {
+    private List<Lote> lotesVencidos = new();
+    private List<Lote> lotesProximos = new();
+    private List<Medicamento> medicamentosBajoStock = new();
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync() => await Recargar();
+
+    private async Task Recargar()
+    {
+        cargando = true;
+        StateHasChanged();
+        lotesVencidos = await LoteService.GetVencidosAsync();
+        lotesProximos = await LoteService.GetProximosAVencerAsync(30);
+        medicamentosBajoStock = await MedicamentoService.GetBajoStockAsync();
+        cargando = false;
+    }
+}

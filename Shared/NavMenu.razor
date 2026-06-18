@@ -1,0 +1,81 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="">
+            <span class="oi oi-medical" aria-hidden="true"></span> FarmaFour
+        </a>
+        <button title="Menú de navegación" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass" @onclick="ToggleNavMenu">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="oi oi-home" aria-hidden="true"></span> Inicio
+            </NavLink>
+        </div>
+
+        <div class="nav-section-title px-3 mt-2">INVENTARIO</div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="medicamentos">
+                <span class="oi oi-medical" aria-hidden="true"></span> Medicamentos
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="lotes">
+                <span class="oi oi-layers" aria-hidden="true"></span> Lotes
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="proveedores">
+                <span class="oi oi-cart" aria-hidden="true"></span> Proveedores
+            </NavLink>
+        </div>
+
+        <div class="nav-section-title px-3 mt-2">MOVIMIENTOS</div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="movimientos" Match="NavLinkMatch.All">
+                <span class="oi oi-transfer" aria-hidden="true"></span> Historial
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="movimientos/entrada">
+                <span class="oi oi-arrow-bottom" aria-hidden="true"></span> Nueva Entrada
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="movimientos/salida">
+                <span class="oi oi-arrow-top" aria-hidden="true"></span> Nueva Salida
+            </NavLink>
+        </div>
+
+        <div class="nav-section-title px-3 mt-2">REPORTES</div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="alertas">
+                <span class="oi oi-bell" aria-hidden="true"></span> Alertas
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="reportes">
+                <span class="oi oi-bar-chart" aria-hidden="true"></span> Reportes
+            </NavLink>
+        </div>
+    </nav>
+</div>
+
+@code {
+    private bool collapseNavMenu = true;
+
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+}
+

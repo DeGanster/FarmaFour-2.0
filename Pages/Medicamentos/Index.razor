@@ -1,0 +1,224 @@
+@page "/medicamentos"
+@inject IMedicamentoService MedicamentoService
+@inject ICategoriaService CategoriaService
+
+<PageTitle>Medicamentos - FarmaFour</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><span class="oi oi-medical" aria-hidden="true"></span> Medicamentos</h2>
+    <a href="/medicamentos/crear" class="btn btn-success">
+        <span class="oi oi-plus" aria-hidden="true"></span> Nuevo Medicamento
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensajeExito))
+{
+    <div class="alert alert-success alert-dismissible" role="alert">
+        @mensajeExito
+        <button type="button" class="btn-close" @onclick="() => mensajeExito = string.Empty"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <div class="row g-2">
+            <div class="col-md-5">
+                <input type="text" class="form-control" placeholder="&#128269; Buscar por nombre o laboratorio..."
+                       @bind="busqueda" @bind:event="oninput" @onkeyup="Filtrar" />
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" @onchange="OnCategoriaChanged">
+                    <option value="0">Todas las categorías</option>
+                    @foreach (var cat in categorias)
+                    {
+                        <option value="@cat.Id">@cat.Nombre</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" @onchange="OnEstadoChanged">
+                    <option value="">Todos</option>
+                    <option value="true">Activos</option>
+                    <option value="false">Inactivos</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (medicamentos == null)
+        {
+            <div class="text-center p-5">
+                <div class="spinner-border text-success" role="status">
+                    <span class="visually-hidden">Cargando...</span>
+                </div>
+                <p class="mt-2 text-muted">Cargando medicamentos...</p>
+            </div>
+        }
+        else if (!medicamentosFiltrados.Any())
+        {
+            <div class="text-center p-5 text-muted">
+                <span class="oi oi-info" aria-hidden="true" style="font-size:2rem;"></span>
+                <p class="mt-2">No se encontraron medicamentos con los filtros seleccionados.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Categoría</th>
+                            <th>Laboratorio</th>
+                            <th class="text-center">Stock</th>
+                            <th class="text-center">Mín.</th>
+                            <th class="text-end">Precio Venta</th>
+                            <th class="text-center">Receta</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var med in medicamentosFiltrados)
+                        {
+                            <tr class="@(med.Activo && med.StockActual <= med.StockMinimo ? "table-warning" : "")">
+                                <td>
+                                    <strong>@med.Nombre</strong>
+                                    @if (!string.IsNullOrEmpty(med.CodigoBarras))
+                                    {
+                                        <br /><small class="text-muted">@med.CodigoBarras</small>
+                                    }
+                                </td>
+                                <td><span class="badge bg-secondary">@med.Categoria?.Nombre</span></td>
+                                <td>@med.Laboratorio</td>
+                                <td class="text-center">
+                                    <span class="badge @(med.StockActual <= med.StockMinimo ? "bg-danger" : "bg-success") fs-6">
+                                        @med.StockActual
+                                    </span>
+                                </td>
+                                <td class="text-center">@med.StockMinimo</td>
+                                <td class="text-end">RD$ @med.PrecioVenta.ToString("N2")</td>
+                                <td class="text-center">
+                                    @if (med.RequiereReceta)
+                                    {
+                                        <span class="badge bg-warning text-dark">Sí</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark border">No</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge @(med.Activo ? "bg-success" : "bg-secondary")">
+                                        @(med.Activo ? "Activo" : "Inactivo")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="/medicamentos/editar/@med.Id" class="btn btn-sm btn-outline-primary me-1" title="Editar">
+                                        <span class="oi oi-pencil" aria-hidden="true"></span>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmarEliminar(med)" title="Desactivar">
+                                        <span class="oi oi-trash" aria-hidden="true"></span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted small">
+                Mostrando @medicamentosFiltrados.Count de @medicamentos.Count medicamentos
+            </div>
+        }
+    </div>
+</div>
+
+@if (medicamentoAEliminar != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar Desactivación</h5>
+                </div>
+                <div class="modal-body">
+                    ¿Está seguro de que desea desactivar el medicamento
+                    <strong>@medicamentoAEliminar.Nombre</strong>?
+                    El medicamento dejará de aparecer como activo en el inventario.
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CancelarEliminar">Cancelar</button>
+                    <button class="btn btn-danger" @onclick="EliminarMedicamento">Desactivar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Medicamento>? medicamentos;
+    private List<Categoria> categorias = new();
+    private List<Medicamento> medicamentosFiltrados = new();
+    private string busqueda = "";
+    private int filtroCategoria = 0;
+    private bool? filtroActivo = null;
+    private string mensajeExito = "";
+    private Medicamento? medicamentoAEliminar;
+
+    [Parameter, SupplyParameterFromQuery]
+    public string? Mensaje { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+        if (!string.IsNullOrEmpty(Mensaje))
+            mensajeExito = Mensaje;
+    }
+
+    private async Task CargarDatos()
+    {
+        medicamentos = await MedicamentoService.GetAllWithCategoriaAsync();
+        categorias = await CategoriaService.GetAllAsync();
+        Filtrar();
+    }
+
+    private void Filtrar()
+    {
+        if (medicamentos == null) return;
+        medicamentosFiltrados = medicamentos.Where(m =>
+            (string.IsNullOrEmpty(busqueda) ||
+             m.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+             (m.Laboratorio?.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (m.CodigoBarras?.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+            (filtroCategoria == 0 || m.CategoriaId == filtroCategoria) &&
+            (filtroActivo == null || m.Activo == filtroActivo)
+        ).ToList();
+    }
+
+    private void OnCategoriaChanged(ChangeEventArgs e)
+    {
+        filtroCategoria = int.TryParse(e.Value?.ToString(), out var v) ? v : 0;
+        Filtrar();
+    }
+
+    private void OnEstadoChanged(ChangeEventArgs e)
+    {
+        var val = e.Value?.ToString();
+        filtroActivo = val == "true" ? true : val == "false" ? false : (bool?)null;
+        Filtrar();
+    }
+
+    private void ConfirmarEliminar(Medicamento medicamento) => medicamentoAEliminar = medicamento;
+    private void CancelarEliminar() => medicamentoAEliminar = null;
+
+    private async Task EliminarMedicamento()
+    {
+        if (medicamentoAEliminar != null)
+        {
+            await MedicamentoService.DeleteAsync(medicamentoAEliminar.Id);
+            mensajeExito = $"Medicamento '{medicamentoAEliminar.Nombre}' desactivado correctamente.";
+            medicamentoAEliminar = null;
+            await CargarDatos();
+        }
+    }
+}

@@ -1,0 +1,152 @@
+@page "/lotes"
+@inject ILoteService LoteService
+
+<PageTitle>Lotes - FarmaFour</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><span class="oi oi-layers" aria-hidden="true"></span> Lotes</h2>
+    <a href="/movimientos/entrada" class="btn btn-success">
+        <span class="oi oi-plus" aria-hidden="true"></span> Nueva Entrada
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <div class="row g-2">
+            <div class="col-md-5">
+                <input type="text" class="form-control" placeholder="&#128269; Buscar por medicamento, lote o proveedor..."
+                       @bind="busqueda" @bind:event="oninput" @onkeyup="Filtrar" />
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" @onchange="OnEstadoVencimientoChanged">
+                    <option value="todos">Todos los lotes</option>
+                    <option value="vigentes">Solo vigentes</option>
+                    <option value="proximos">Próximos a vencer (30 días)</option>
+                    <option value="vencidos">Vencidos</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (lotes == null)
+        {
+            <div class="text-center p-5">
+                <div class="spinner-border text-success" role="status"></div>
+            </div>
+        }
+        else if (!filtrados.Any())
+        {
+            <div class="text-center p-5 text-muted">No se encontraron lotes.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>N° Lote</th>
+                            <th>Proveedor</th>
+                            <th class="text-center">Cant. Inicial</th>
+                            <th class="text-center">Disponible</th>
+                            <th class="text-end">Precio Compra</th>
+                            <th>F. Fabricación</th>
+                            <th>F. Vencimiento</th>
+                            <th>F. Ingreso</th>
+                            <th class="text-center">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var lote in filtrados)
+                        {
+                            var diasParaVencer = (lote.FechaVencimiento - DateTime.Today).Days;
+                            var esVencido = lote.FechaVencimiento < DateTime.Today;
+                            var esProximoAVencer = !esVencido && diasParaVencer <= 30;
+                            <tr class="@(esVencido ? "table-danger" : esProximoAVencer ? "table-warning" : "")">
+                                <td>
+                                    <strong>@lote.Medicamento?.Nombre</strong>
+                                    <br /><small class="text-muted">@lote.Medicamento?.Categoria?.Nombre</small>
+                                </td>
+                                <td><code>@lote.NumeroLote</code></td>
+                                <td>@lote.Proveedor?.Nombre</td>
+                                <td class="text-center">@lote.CantidadInicial</td>
+                                <td class="text-center">
+                                    <span class="badge @(lote.CantidadDisponible == 0 ? "bg-secondary" : "bg-primary")">
+                                        @lote.CantidadDisponible
+                                    </span>
+                                </td>
+                                <td class="text-end">RD$ @lote.PrecioCompra.ToString("N2")</td>
+                                <td>@lote.FechaFabricacion.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @lote.FechaVencimiento.ToString("dd/MM/yyyy")
+                                    @if (esVencido)
+                                    {
+                                        <span class="badge bg-danger ms-1">VENCIDO</span>
+                                    }
+                                    else if (esProximoAVencer)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-1">@diasParaVencer días</span>
+                                    }
+                                </td>
+                                <td>@lote.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                                <td class="text-center">
+                                    <span class="badge @(lote.Activo ? "bg-success" : "bg-secondary")">
+                                        @(lote.Activo ? "Activo" : "Inactivo")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted small">
+                @filtrados.Count lote(s) mostrados de @lotes.Count total
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<Lote>? lotes;
+    private List<Lote> filtrados = new();
+    private string busqueda = "";
+    private string filtroVencimiento = "todos";
+
+    protected override async Task OnInitializedAsync()
+    {
+        lotes = await LoteService.GetAllWithDetailsAsync();
+        Filtrar();
+    }
+
+    private void Filtrar()
+    {
+        if (lotes == null) return;
+
+        var hoy = DateTime.Today;
+        var en30 = hoy.AddDays(30);
+
+        filtrados = lotes.Where(l =>
+        {
+            var textoOk = string.IsNullOrEmpty(busqueda) ||
+                (l.Medicamento?.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                l.NumeroLote.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                (l.Proveedor?.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false);
+
+            var vencimientoOk = filtroVencimiento switch
+            {
+                "vigentes" => l.FechaVencimiento >= hoy,
+                "proximos" => l.FechaVencimiento >= hoy && l.FechaVencimiento <= en30,
+                "vencidos" => l.FechaVencimiento < hoy,
+                _ => true
+            };
+
+            return textoOk && vencimientoOk;
+        }).ToList();
+    }
+
+    private void OnEstadoVencimientoChanged(ChangeEventArgs e)
+    {
+        filtroVencimiento = e.Value?.ToString() ?? "todos";
+        Filtrar();
+    }
+}

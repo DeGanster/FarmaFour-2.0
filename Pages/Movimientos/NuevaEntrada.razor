@@ -1,0 +1,182 @@
+@page "/movimientos/entrada"
+@inject IMovimientoService MovimientoService
+@inject IMedicamentoService MedicamentoService
+@inject IProveedorService ProveedorService
+@inject NavigationManager Navigation
+
+<PageTitle>Nueva Entrada - FarmaFour</PageTitle>
+
+<div class="d-flex align-items-center mb-3">
+    <a href="/movimientos" class="btn btn-outline-secondary me-3">
+        <span class="oi oi-arrow-left" aria-hidden="true"></span>
+    </a>
+    <h2 class="mb-0">
+        <span class="badge bg-success me-2"><span class="oi oi-arrow-bottom" aria-hidden="true"></span></span>
+        Registrar Entrada de Mercancía
+    </h2>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger alert-dismissible" role="alert">
+        @error
+        <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
+    </div>
+}
+
+@if (exito)
+{
+    <div class="alert alert-success" role="alert">
+        <strong>¡Entrada registrada correctamente!</strong>
+        <a href="/movimientos/entrada" class="alert-link ms-2">Registrar otra entrada</a> |
+        <a href="/lotes" class="alert-link ms-2">Ver lotes</a>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <strong>Datos del Lote</strong>
+        </div>
+        <div class="card-body">
+            <EditForm Model="lote" OnValidSubmit="Guardar">
+                <DataAnnotationsValidator />
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Medicamento <span class="text-danger">*</span></label>
+                        <select class="form-select" value="@lote.MedicamentoId" @onchange="OnMedicamentoChanged">
+                            <option value="0">-- Seleccione un medicamento --</option>
+                            @foreach (var med in medicamentos)
+                            {
+                                <option value="@med.Id">@med.Nombre (@med.UnidadMedida)</option>
+                            }
+                        </select>
+                        <ValidationMessage For="() => lote.MedicamentoId" class="text-danger small" />
+                        @if (lote.MedicamentoId > 0 && medicamentoSeleccionado != null)
+                        {
+                            <small class="text-muted">
+                                Stock actual: <strong>@medicamentoSeleccionado.StockActual</strong> @medicamentoSeleccionado.UnidadMedida
+                                | Mínimo: @medicamentoSeleccionado.StockMinimo
+                            </small>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Proveedor <span class="text-danger">*</span></label>
+                        <InputSelect @bind-Value="lote.ProveedorId" class="form-select">
+                            <option value="0">-- Seleccione un proveedor --</option>
+                            @foreach (var prov in proveedores)
+                            {
+                                <option value="@prov.Id">@prov.Nombre</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => lote.ProveedorId" class="text-danger small" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Número de Lote <span class="text-danger">*</span></label>
+                        <InputText @bind-Value="lote.NumeroLote" class="form-control" placeholder="Ej: LOT-2024-001" />
+                        <ValidationMessage For="() => lote.NumeroLote" class="text-danger small" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Fecha de Fabricación</label>
+                        <InputDate @bind-Value="lote.FechaFabricacion" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Fecha de Vencimiento <span class="text-danger">*</span></label>
+                        <InputDate @bind-Value="lote.FechaVencimiento" class="form-control" />
+                        @if (lote.FechaVencimiento <= DateTime.Today)
+                        {
+                            <small class="text-danger">La fecha de vencimiento debe ser futura.</small>
+                        }
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Cantidad <span class="text-danger">*</span></label>
+                        <InputNumber @bind-Value="lote.CantidadInicial" class="form-control" min="1" />
+                        <ValidationMessage For="() => lote.CantidadInicial" class="text-danger small" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Precio de Compra (RD$) <span class="text-danger">*</span></label>
+                        <InputNumber @bind-Value="lote.PrecioCompra" class="form-control" min="0" />
+                        <ValidationMessage For="() => lote.PrecioCompra" class="text-danger small" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Total Compra</label>
+                        <input type="text" class="form-control bg-light"
+                               value="RD$ @((lote.CantidadInicial * lote.PrecioCompra).ToString("N2"))" readonly />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Observación</label>
+                        <InputText @bind-Value="observacion" class="form-control" placeholder="Notas adicionales sobre esta entrada..." />
+                    </div>
+                </div>
+                <hr />
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success" disabled="@(guardando || lote.FechaVencimiento <= DateTime.Today)">
+                        @if (guardando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        }
+                        <span class="oi oi-check" aria-hidden="true"></span> Registrar Entrada
+                    </button>
+                    <a href="/movimientos" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private Lote lote = new()
+    {
+        FechaFabricacion = DateTime.Today,
+        FechaVencimiento = DateTime.Today.AddYears(2),
+        Activo = true
+    };
+    private List<Medicamento> medicamentos = new();
+    private List<Proveedor> proveedores = new();
+    private Medicamento? medicamentoSeleccionado;
+    private string observacion = "";
+    private string error = "";
+    private bool guardando = false;
+    private bool exito = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        medicamentos = await MedicamentoService.GetAllWithCategoriaAsync();
+        medicamentos = medicamentos.Where(m => m.Activo).ToList();
+        proveedores = await ProveedorService.GetAllAsync();
+        proveedores = proveedores.Where(p => p.Activo).ToList();
+    }
+
+    private void OnMedicamentoChanged(ChangeEventArgs e)
+    {
+        lote.MedicamentoId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
+        medicamentoSeleccionado = medicamentos.FirstOrDefault(m => m.Id == lote.MedicamentoId);
+    }
+
+    private async Task Guardar()
+    {
+        if (lote.FechaVencimiento <= DateTime.Today)
+        {
+            error = "La fecha de vencimiento debe ser posterior a hoy.";
+            return;
+        }
+        guardando = true;
+        error = "";
+        try
+        {
+            await MovimientoService.RegistrarEntradaAsync(lote, observacion);
+            exito = true;
+            lote = new() { FechaFabricacion = DateTime.Today, FechaVencimiento = DateTime.Today.AddYears(2), Activo = true };
+            observacion = "";
+            medicamentoSeleccionado = null;
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al registrar la entrada: {ex.Message}";
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+}

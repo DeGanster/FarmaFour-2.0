@@ -1,0 +1,132 @@
+@page "/medicamentos/crear"
+@inject IMedicamentoService MedicamentoService
+@inject ICategoriaService CategoriaService
+@inject NavigationManager Navigation
+
+<PageTitle>Nuevo Medicamento - FarmaFour</PageTitle>
+
+<div class="d-flex align-items-center mb-3">
+    <a href="/medicamentos" class="btn btn-outline-secondary me-3">
+        <span class="oi oi-arrow-left" aria-hidden="true"></span>
+    </a>
+    <h2 class="mb-0">Nuevo Medicamento</h2>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger alert-dismissible" role="alert">
+        @error
+        <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <EditForm Model="medicamento" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label fw-semibold">Nombre del Medicamento <span class="text-danger">*</span></label>
+                    <InputText @bind-Value="medicamento.Nombre" class="form-control" placeholder="Ej: Paracetamol 500mg" />
+                    <ValidationMessage For="() => medicamento.Nombre" class="text-danger small" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Código de Barras</label>
+                    <InputText @bind-Value="medicamento.CodigoBarras" class="form-control" placeholder="Ej: 7501234567890" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Categoría <span class="text-danger">*</span></label>
+                    <InputSelect @bind-Value="medicamento.CategoriaId" class="form-select">
+                        <option value="0">-- Seleccione una categoría --</option>
+                        @foreach (var cat in categorias)
+                        {
+                            <option value="@cat.Id">@cat.Nombre</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => medicamento.CategoriaId" class="text-danger small" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Laboratorio</label>
+                    <InputText @bind-Value="medicamento.Laboratorio" class="form-control" placeholder="Ej: Bayer, Pfizer..." />
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Descripción</label>
+                    <InputTextArea @bind-Value="medicamento.Descripcion" class="form-control" rows="2"
+                                   placeholder="Indicaciones, presentación, etc." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Stock Mínimo <span class="text-danger">*</span></label>
+                    <InputNumber @bind-Value="medicamento.StockMinimo" class="form-control" min="0" />
+                    <ValidationMessage For="() => medicamento.StockMinimo" class="text-danger small" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Precio de Venta (RD$) <span class="text-danger">*</span></label>
+                    <InputNumber @bind-Value="medicamento.PrecioVenta" class="form-control" min="0" />
+                    <ValidationMessage For="() => medicamento.PrecioVenta" class="text-danger small" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Unidad de Medida <span class="text-danger">*</span></label>
+                    <InputSelect @bind-Value="medicamento.UnidadMedida" class="form-select">
+                        <option value="Unidad">Unidad</option>
+                        <option value="Caja">Caja</option>
+                        <option value="Blíster">Blíster</option>
+                        <option value="Frasco">Frasco</option>
+                        <option value="Ampolleta">Ampolleta</option>
+                        <option value="Sobre">Sobre</option>
+                        <option value="Rollo">Rollo</option>
+                    </InputSelect>
+                    <ValidationMessage For="() => medicamento.UnidadMedida" class="text-danger small" />
+                </div>
+                <div class="col-md-3 d-flex align-items-center gap-4 pt-4">
+                    <div class="form-check">
+                        <InputCheckbox @bind-Value="medicamento.RequiereReceta" class="form-check-input" id="receta" />
+                        <label class="form-check-label" for="receta">Requiere Receta</label>
+                    </div>
+                    <div class="form-check">
+                        <InputCheckbox @bind-Value="medicamento.Activo" class="form-check-input" id="activo" />
+                        <label class="form-check-label" for="activo">Activo</label>
+                    </div>
+                </div>
+            </div>
+            <hr />
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success" disabled="@guardando">
+                    @if (guardando)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    }
+                    <span class="oi oi-check" aria-hidden="true"></span> Guardar Medicamento
+                </button>
+                <a href="/medicamentos" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private Medicamento medicamento = new() { Activo = true, StockMinimo = 10 };
+    private List<Categoria> categorias = new();
+    private string error = "";
+    private bool guardando = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categorias = await CategoriaService.GetAllAsync();
+    }
+
+    private async Task Guardar()
+    {
+        guardando = true;
+        error = "";
+        try
+        {
+            await MedicamentoService.CreateAsync(medicamento);
+            Navigation.NavigateTo($"/medicamentos?Mensaje=Medicamento '{medicamento.Nombre}' creado correctamente.");
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al guardar: {ex.Message}";
+            guardando = false;
+        }
+    }
+}

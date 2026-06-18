@@ -1,0 +1,159 @@
+@page "/proveedores"
+@inject IProveedorService ProveedorService
+
+<PageTitle>Proveedores - FarmaFour</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><span class="oi oi-cart" aria-hidden="true"></span> Proveedores</h2>
+    <a href="/proveedores/crear" class="btn btn-success">
+        <span class="oi oi-plus" aria-hidden="true"></span> Nuevo Proveedor
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(mensajeExito))
+{
+    <div class="alert alert-success alert-dismissible" role="alert">
+        @mensajeExito
+        <button type="button" class="btn-close" @onclick="() => mensajeExito = string.Empty"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <input type="text" class="form-control" style="max-width:350px;"
+               placeholder="&#128269; Buscar proveedor..." @bind="busqueda"
+               @bind:event="oninput" @onkeyup="Filtrar" />
+    </div>
+    <div class="card-body p-0">
+        @if (proveedores == null)
+        {
+            <div class="text-center p-5">
+                <div class="spinner-border text-success" role="status"></div>
+            </div>
+        }
+        else if (!filtrados.Any())
+        {
+            <div class="text-center p-5 text-muted">
+                No se encontraron proveedores.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>RUC</th>
+                            <th>Contacto</th>
+                            <th>Teléfono</th>
+                            <th>Correo</th>
+                            <th>Dirección</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var prov in filtrados)
+                        {
+                            <tr>
+                                <td><strong>@prov.Nombre</strong></td>
+                                <td>@prov.RUC</td>
+                                <td>@prov.Contacto</td>
+                                <td>@prov.Telefono</td>
+                                <td>@prov.Email</td>
+                                <td>@prov.Direccion</td>
+                                <td class="text-center">
+                                    <span class="badge @(prov.Activo ? "bg-success" : "bg-secondary")">
+                                        @(prov.Activo ? "Activo" : "Inactivo")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="/proveedores/editar/@prov.Id" class="btn btn-sm btn-outline-primary me-1" title="Editar">
+                                        <span class="oi oi-pencil" aria-hidden="true"></span>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmarEliminar(prov)" title="Desactivar">
+                                        <span class="oi oi-trash" aria-hidden="true"></span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted small">
+                @filtrados.Count proveedor(es)
+            </div>
+        }
+    </div>
+</div>
+
+@if (proveedorAEliminar != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar Desactivación</h5>
+                </div>
+                <div class="modal-body">
+                    ¿Está seguro de que desea desactivar al proveedor
+                    <strong>@proveedorAEliminar.Nombre</strong>?
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CancelarEliminar">Cancelar</button>
+                    <button class="btn btn-danger" @onclick="EliminarProveedor">Desactivar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Proveedor>? proveedores;
+    private List<Proveedor> filtrados = new();
+    private string busqueda = "";
+    private string mensajeExito = "";
+    private Proveedor? proveedorAEliminar;
+
+    [Parameter, SupplyParameterFromQuery]
+    public string? Mensaje { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+        if (!string.IsNullOrEmpty(Mensaje))
+            mensajeExito = Mensaje;
+    }
+
+    private async Task CargarDatos()
+    {
+        proveedores = await ProveedorService.GetAllAsync();
+        Filtrar();
+    }
+
+    private void Filtrar()
+    {
+        if (proveedores == null) return;
+        filtrados = proveedores.Where(p =>
+            string.IsNullOrEmpty(busqueda) ||
+            p.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+            (p.Contacto?.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (p.Email?.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false)
+        ).ToList();
+    }
+
+    private void ConfirmarEliminar(Proveedor prov) => proveedorAEliminar = prov;
+    private void CancelarEliminar() => proveedorAEliminar = null;
+
+    private async Task EliminarProveedor()
+    {
+        if (proveedorAEliminar != null)
+        {
+            await ProveedorService.DeleteAsync(proveedorAEliminar.Id);
+            mensajeExito = $"Proveedor '{proveedorAEliminar.Nombre}' desactivado correctamente.";
+            proveedorAEliminar = null;
+            await CargarDatos();
+        }
+    }
+}

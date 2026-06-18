@@ -1,0 +1,114 @@
+@page "/proveedores/editar/{Id:int}"
+@inject IProveedorService ProveedorService
+@inject NavigationManager Navigation
+
+<PageTitle>Editar Proveedor - FarmaFour</PageTitle>
+
+<div class="d-flex align-items-center mb-3">
+    <a href="/proveedores" class="btn btn-outline-secondary me-3">
+        <span class="oi oi-arrow-left" aria-hidden="true"></span>
+    </a>
+    <h2 class="mb-0">Editar Proveedor</h2>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger alert-dismissible" role="alert">
+        @error
+        <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
+    </div>
+}
+
+@if (proveedor == null)
+{
+    <div class="text-center p-5">
+        <div class="spinner-border text-success" role="status"></div>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <EditForm Model="proveedor" OnValidSubmit="Guardar">
+                <DataAnnotationsValidator />
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+                        <InputText @bind-Value="proveedor.Nombre" class="form-control" />
+                        <ValidationMessage For="() => proveedor.Nombre" class="text-danger small" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">RUC / RNC</label>
+                        <InputText @bind-Value="proveedor.RUC" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Persona de Contacto</label>
+                        <InputText @bind-Value="proveedor.Contacto" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Teléfono</label>
+                        <InputText @bind-Value="proveedor.Telefono" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Correo Electrónico</label>
+                        <InputText @bind-Value="proveedor.Email" class="form-control" />
+                        <ValidationMessage For="() => proveedor.Email" class="text-danger small" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Dirección</label>
+                        <InputText @bind-Value="proveedor.Direccion" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <InputCheckbox @bind-Value="proveedor.Activo" class="form-check-input" id="activo" />
+                            <label class="form-check-label" for="activo">Proveedor Activo</label>
+                        </div>
+                    </div>
+                </div>
+                <hr />
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" disabled="@guardando">
+                        @if (guardando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        }
+                        <span class="oi oi-check" aria-hidden="true"></span> Actualizar
+                    </button>
+                    <a href="/proveedores" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Proveedor? proveedor;
+    private string error = "";
+    private bool guardando = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        proveedor = await ProveedorService.GetByIdAsync(Id);
+        if (proveedor == null)
+            Navigation.NavigateTo("/proveedores");
+    }
+
+    private async Task Guardar()
+    {
+        if (proveedor == null) return;
+        guardando = true;
+        error = "";
+        try
+        {
+            await ProveedorService.UpdateAsync(proveedor);
+            Navigation.NavigateTo($"/proveedores?Mensaje=Proveedor '{proveedor.Nombre}' actualizado correctamente.");
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al actualizar: {ex.Message}";
+            guardando = false;
+        }
+    }
+}

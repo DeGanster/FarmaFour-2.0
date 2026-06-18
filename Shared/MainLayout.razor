@@ -1,0 +1,27 @@
+﻿@inherits LayoutComponentBase
+
+<PageTitle>FarmaFour</PageTitle>
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4 d-flex justify-content-between align-items-center">
+            <span class="text-muted small">
+                <span class="oi oi-medical text-success" aria-hidden="true"></span>
+                Sistema de Inventario Farmacéutico
+            </span>
+            <span class="text-muted small">
+                <span class="oi oi-clock" aria-hidden="true"></span>
+                @DateTime.Now.ToString("HH:mm")
+            </span>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+

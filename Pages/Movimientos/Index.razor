@@ -1,0 +1,156 @@
+@page "/movimientos"
+@inject IMovimientoService MovimientoService
+
+<PageTitle>Historial de Movimientos - FarmaFour</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><span class="oi oi-transfer" aria-hidden="true"></span> Historial de Movimientos</h2>
+    <div class="d-flex gap-2">
+        <a href="/movimientos/entrada" class="btn btn-success">
+            <span class="oi oi-arrow-bottom" aria-hidden="true"></span> Nueva Entrada
+        </a>
+        <a href="/movimientos/salida" class="btn btn-danger">
+            <span class="oi oi-arrow-top" aria-hidden="true"></span> Nueva Salida
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <div class="row g-2">
+            <div class="col-md-4">
+                <input type="text" class="form-control" placeholder="&#128269; Buscar por medicamento..."
+                       @bind="busqueda" @bind:event="oninput" @onkeyup="Filtrar" />
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" @onchange="OnTipoChanged">
+                    <option value="">Todos los tipos</option>
+                    <option value="Entrada">Entradas</option>
+                    <option value="Salida">Salidas</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control"
+                       value="@GetDateString(fechaInicio)"
+                       @onchange="OnFechaInicioChanged" title="Desde" />
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control"
+                       value="@GetDateString(fechaFin)"
+                       @onchange="OnFechaFinChanged" title="Hasta" />
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (movimientos == null)
+        {
+            <div class="text-center p-5">
+                <div class="spinner-border text-success" role="status"></div>
+            </div>
+        }
+        else if (!filtrados.Any())
+        {
+            <div class="text-center p-5 text-muted">No se encontraron movimientos.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha</th>
+                            <th class="text-center">Tipo</th>
+                            <th>Medicamento</th>
+                            <th>N° Lote</th>
+                            <th class="text-center">Cantidad</th>
+                            <th class="text-end">Precio Unit.</th>
+                            <th class="text-end">Total</th>
+                            <th>Observación</th>
+                            <th>Usuario</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var mov in filtrados)
+                        {
+                            <tr>
+                                <td>@mov.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-center">
+                                    @if (mov.Tipo == TipoMovimiento.Entrada)
+                                    {
+                                        <span class="badge bg-success">
+                                            <span class="oi oi-arrow-bottom" aria-hidden="true"></span> Entrada
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">
+                                            <span class="oi oi-arrow-top" aria-hidden="true"></span> Salida
+                                        </span>
+                                    }
+                                </td>
+                                <td><strong>@mov.Medicamento?.Nombre</strong></td>
+                                <td><code>@mov.Lote?.NumeroLote</code></td>
+                                <td class="text-center">@mov.Cantidad</td>
+                                <td class="text-end">RD$ @mov.PrecioUnitario.ToString("N2")</td>
+                                <td class="text-end">RD$ @((mov.Cantidad * mov.PrecioUnitario).ToString("N2"))</td>
+                                <td><small>@mov.Observacion</small></td>
+                                <td><small class="text-muted">@mov.UsuarioRegistro</small></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted small">
+                @filtrados.Count movimiento(s) mostrados de @movimientos.Count total
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<Movimiento>? movimientos;
+    private List<Movimiento> filtrados = new();
+    private string busqueda = "";
+    private string filtroTipo = "";
+    private DateTime? fechaInicio;
+    private DateTime? fechaFin;
+
+    private static string GetDateString(DateTime? date) => date?.ToString("yyyy-MM-dd") ?? "";
+
+    private void OnFechaInicioChanged(ChangeEventArgs e)
+    {
+        fechaInicio = string.IsNullOrEmpty(e.Value?.ToString()) ? null : DateTime.Parse(e.Value!.ToString()!);
+        Filtrar();
+    }
+
+    private void OnFechaFinChanged(ChangeEventArgs e)
+    {
+        fechaFin = string.IsNullOrEmpty(e.Value?.ToString()) ? null : DateTime.Parse(e.Value!.ToString()!);
+        Filtrar();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        movimientos = await MovimientoService.GetAllWithDetailsAsync();
+        Filtrar();
+    }
+
+    private void Filtrar()
+    {
+        if (movimientos == null) return;
+        filtrados = movimientos.Where(m =>
+            (string.IsNullOrEmpty(busqueda) ||
+             (m.Medicamento?.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (m.Lote?.NumeroLote.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+            (string.IsNullOrEmpty(filtroTipo) || m.Tipo.ToString() == filtroTipo) &&
+            (fechaInicio == null || m.Fecha.Date >= fechaInicio.Value.Date) &&
+            (fechaFin == null || m.Fecha.Date <= fechaFin.Value.Date)
+        ).ToList();
+    }
+
+    private void OnTipoChanged(ChangeEventArgs e)
+    {
+        filtroTipo = e.Value?.ToString() ?? "";
+        Filtrar();
+    }
+}
