@@ -1,11 +1,16 @@
+using Farmafour;
 using Farmafour.Data;
 using Farmafour.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Blazor Web App (modelo .NET 8+)
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+// Razor Pages para Error.cshtml
 builder.Services.AddRazorPages();
-builder.Services.AddServerSideBlazor();
 
 builder.Services.AddDbContextFactory<FarmaFourContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -34,10 +39,12 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-app.UseRouting();
+app.UseAntiforgery(); // Requerido por MapRazorComponents en .NET 8+
 
-app.MapBlazorHub();
-app.MapFallbackToPage("/_Host");
+app.MapRazorPages();  // Para Error.cshtml
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
 
 app.Run();
+
 
