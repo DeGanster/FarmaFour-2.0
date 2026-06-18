@@ -2,6 +2,8 @@ using Farmafour;
 using Farmafour.Data;
 using Farmafour.Models;
 using Farmafour.Services;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +12,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Blazor Web App (modelo .NET 8+)
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+// AuthenticationStateProvider revalidante para Blazor Interactive Server
+// Sincroniza el estado de auth con la cookie Identity en cada intervalo
+builder.Services.AddScoped<AuthenticationStateProvider,
+    RevalidatingIdentityAuthenticationStateProvider>();
 
 // Razor Pages para Error.cshtml y páginas de login/logout
 builder.Services.AddRazorPages();

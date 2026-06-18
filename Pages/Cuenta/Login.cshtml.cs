@@ -1,4 +1,5 @@
 using Farmafour.Models;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -12,7 +13,7 @@ public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
     [BindProperty]
     public InputModel Input { get; set; } = new();
 
-    public string? ReturnUrl { get; set; }
+    public string ReturnUrl { get; set; } = "/";
 
     public string? Error { get; set; }
 
@@ -27,9 +28,18 @@ public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
         public string Password { get; set; } = string.Empty;
     }
 
-    public void OnGet(string? returnUrl = null)
+    public async Task<IActionResult> OnGetAsync(string? returnUrl = null)
     {
+        // Si ya está autenticado, redirigir directo al inicio
+        if (signInManager.IsSignedIn(User))
+            return Redirect("/");
+
         ReturnUrl = returnUrl ?? "/";
+
+        // Limpiar cualquier cookie de sesión externa residual
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+
+        return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
@@ -42,9 +52,13 @@ public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
             Input.Email, Input.Password, isPersistent: false, lockoutOnFailure: false);
 
         if (result.Succeeded)
-            return LocalRedirect(ReturnUrl);
+        {
+            // Redirect fuerza recarga completa del navegador para que Blazor
+            // reconozca la nueva cookie de autenticación en el circuito del servidor
+            var destino = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : "/";
+            return Redirect(destino);
+        }
 
-        // Mensaje de error detallado para diagnóstico
         if (result.IsLockedOut)
             Error = "La cuenta está bloqueada temporalmente.";
         else if (result.IsNotAllowed)
