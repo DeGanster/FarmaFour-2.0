@@ -1,4 +1,5 @@
 @page "/movimientos/entrada"
+@attribute [Authorize(Roles = "Administrador,Logistica")]
 @inject IMovimientoService MovimientoService
 @inject IMedicamentoService MedicamentoService
 @inject IProveedorService ProveedorService

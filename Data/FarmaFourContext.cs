@@ -1,9 +1,10 @@
 using Farmafour.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Farmafour.Data;
 
-public class FarmaFourContext : DbContext
+public class FarmaFourContext : IdentityDbContext<Usuario>
 {
     public FarmaFourContext(DbContextOptions<FarmaFourContext> options) : base(options) { }
 

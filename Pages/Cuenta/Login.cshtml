@@ -1,0 +1,69 @@
+@page
+@model Farmafour.Pages.Cuenta.LoginModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión — FarmaFour</title>
+    <link rel="stylesheet" href="~/css/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a3a2a 0%, #2d6a4f 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+            padding: 2.5rem 2rem;
+        }
+        .brand-icon { font-size: 2rem; color: #2d6a4f; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <span class="oi oi-medical brand-icon" aria-hidden="true"></span>
+            <h2 class="mt-2 fw-bold text-success">FarmaFour</h2>
+            <p class="text-muted">Sistema de Inventario Farmacéutico</p>
+        </div>
+
+        <form method="post">
+            @Html.AntiForgeryToken()
+
+            @if (!string.IsNullOrEmpty(Model.Error))
+            {
+                <div class="alert alert-danger py-2">@Model.Error</div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="Input.Email" class="form-label fw-semibold">Correo electrónico</label>
+                <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="usuario@farmafour.com" />
+                <span asp-validation-for="Input.Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Input.Password" class="form-label fw-semibold">Contraseña</label>
+                <input asp-for="Input.Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Input.Password" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success w-100 fw-semibold">
+                <span class="oi oi-account-login" aria-hidden="true"></span> Iniciar sesión
+            </button>
+        </form>
+    </div>
+
+    <link rel="stylesheet" href="~/css/open-iconic/font/css/open-iconic-bootstrap.min.css" />
+</body>
+</html>

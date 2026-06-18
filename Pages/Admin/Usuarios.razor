@@ -1,0 +1,339 @@
+@page "/admin/usuarios"
+@attribute [Authorize(Roles = "Administrador")]
+@inject IUsuarioService UsuarioService
+
+<PageTitle>Gestión de Usuarios — FarmaFour</PageTitle>
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-0">
+                <span class="oi oi-people text-success" aria-hidden="true"></span>
+                Gestión de Usuarios
+            </h2>
+            <p class="text-muted mb-0">Administra cuentas y roles del sistema</p>
+        </div>
+        <button class="btn btn-success" @onclick="() => mostrarModal = true">
+            <span class="oi oi-plus" aria-hidden="true"></span> Nuevo Usuario
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div class="alert alert-success alert-dismissible">
+            @mensajeExito
+            <button type="button" class="btn-close" @onclick="() => mensajeExito = null"></button>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alert alert-danger alert-dismissible">
+            @mensajeError
+            <button type="button" class="btn-close" @onclick="() => mensajeError = null"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            @if (cargando)
+            {
+                <div class="text-center p-4">
+                    <div class="spinner-border text-success"></div>
+                    <p class="mt-2 text-muted">Cargando usuarios...</p>
+                </div>
+            }
+            else if (!usuarios.Any())
+            {
+                <div class="text-center p-4 text-muted">
+                    <span class="oi oi-people" style="font-size:2rem"></span>
+                    <p class="mt-2">No hay usuarios registrados.</p>
+                </div>
+            }
+            else
+            {
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th>Rol</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in usuarios)
+                        {
+                            <tr>
+                                <td class="align-middle fw-semibold">@u.Nombre</td>
+                                <td class="align-middle text-muted">@u.Email</td>
+                                <td class="align-middle">
+                                    <span class="badge @BadgeClase(u.Rol)">@u.Rol</span>
+                                </td>
+                                <td class="text-end align-middle">
+                                    <button class="btn btn-sm btn-outline-primary me-1"
+                                            @onclick="() => AbrirCambioRol(u)">
+                                        <span class="oi oi-pencil" aria-hidden="true"></span>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-warning me-1"
+                                            @onclick="() => AbrirResetPassword(u)">
+                                        <span class="oi oi-key" aria-hidden="true"></span>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => Eliminar(u.Id)">
+                                        <span class="oi oi-trash" aria-hidden="true"></span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>
+
+@* ── MODAL: Crear Usuario ── *@
+@if (mostrarModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Nuevo Usuario</h5>
+                    <button class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre completo</label>
+                        <input class="form-control" @bind="nuevoNombre" placeholder="Ej: María García" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Correo electrónico</label>
+                        <input class="form-control" type="email" @bind="nuevoEmail" placeholder="usuario@farmafour.com" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input class="form-control" type="password" @bind="nuevoPassword" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Rol</label>
+                        <select class="form-select" @bind="nuevoRol">
+                            <option value="">-- Selecciona un rol --</option>
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r">@r</option>
+                            }
+                        </select>
+                    </div>
+                    @if (!string.IsNullOrEmpty(errorModal))
+                    {
+                        <div class="alert alert-danger py-2">@errorModal</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-success" @onclick="CrearUsuario" disabled="@guardando">
+                        @if (guardando) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Crear usuario
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── MODAL: Cambiar Rol ── *@
+@if (usuarioEditar is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Cambiar Rol — @usuarioEditar.Nombre</h5>
+                    <button class="btn-close" @onclick="() => usuarioEditar = null"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">Nuevo rol</label>
+                    <select class="form-select" @bind="rolEditado">
+                        @foreach (var r in roles)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="() => usuarioEditar = null">Cancelar</button>
+                    <button class="btn btn-primary" @onclick="GuardarRol" disabled="@guardando">
+                        @if (guardando) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Guardar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── MODAL: Resetear Contraseña ── *@
+@if (usuarioReset is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Resetear Contraseña — @usuarioReset.Nombre</h5>
+                    <button class="btn-close" @onclick="() => usuarioReset = null"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">Nueva contraseña</label>
+                    <input class="form-control" type="password" @bind="nuevaPasswordReset" />
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="() => usuarioReset = null">Cancelar</button>
+                    <button class="btn btn-warning" @onclick="GuardarResetPassword" disabled="@guardando">
+                        @if (guardando) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        Resetear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<UsuarioDto> usuarios = [];
+    private bool cargando = true;
+    private bool guardando = false;
+    private string? mensajeExito;
+    private string? mensajeError;
+
+    // Crear
+    private bool mostrarModal = false;
+    private string nuevoNombre = "";
+    private string nuevoEmail = "";
+    private string nuevoPassword = "";
+    private string nuevoRol = "";
+    private string? errorModal;
+
+    // Editar rol
+    private UsuarioDto? usuarioEditar;
+    private string rolEditado = "";
+
+    // Resetear password
+    private UsuarioDto? usuarioReset;
+    private string nuevaPasswordReset = "";
+
+    private readonly string[] roles = ["Administrador", "Logistica", "Venta"];
+
+    protected override async Task OnInitializedAsync() => await CargarUsuarios();
+
+    private async Task CargarUsuarios()
+    {
+        cargando = true;
+        usuarios = await UsuarioService.GetUsuariosAsync();
+        cargando = false;
+    }
+
+    private async Task CrearUsuario()
+    {
+        errorModal = null;
+        if (string.IsNullOrWhiteSpace(nuevoNombre) || string.IsNullOrWhiteSpace(nuevoEmail)
+            || string.IsNullOrWhiteSpace(nuevoPassword) || string.IsNullOrWhiteSpace(nuevoRol))
+        {
+            errorModal = "Todos los campos son obligatorios.";
+            return;
+        }
+
+        guardando = true;
+        var result = await UsuarioService.CrearUsuarioAsync(nuevoEmail, nuevoNombre, nuevoPassword, nuevoRol);
+        guardando = false;
+
+        if (result.Succeeded)
+        {
+            mensajeExito = $"Usuario '{nuevoNombre}' creado correctamente.";
+            CerrarModal();
+            await CargarUsuarios();
+        }
+        else
+        {
+            errorModal = string.Join(" ", result.Errors.Select(e => e.Description));
+        }
+    }
+
+    private void CerrarModal()
+    {
+        mostrarModal = false;
+        nuevoNombre = nuevoEmail = nuevoPassword = nuevoRol = "";
+        errorModal = null;
+    }
+
+    private void AbrirCambioRol(UsuarioDto u)
+    {
+        usuarioEditar = u;
+        rolEditado = u.Rol;
+    }
+
+    private async Task GuardarRol()
+    {
+        if (usuarioEditar is null) return;
+        guardando = true;
+        var result = await UsuarioService.CambiarRolAsync(usuarioEditar.Id, usuarioEditar.Rol, rolEditado);
+        guardando = false;
+
+        if (result.Succeeded)
+        {
+            mensajeExito = $"Rol de '{usuarioEditar.Nombre}' actualizado.";
+            usuarioEditar = null;
+            await CargarUsuarios();
+        }
+        else
+        {
+            mensajeError = string.Join(" ", result.Errors.Select(e => e.Description));
+        }
+    }
+
+    private void AbrirResetPassword(UsuarioDto u)
+    {
+        usuarioReset = u;
+        nuevaPasswordReset = "";
+    }
+
+    private async Task GuardarResetPassword()
+    {
+        if (usuarioReset is null) return;
+        guardando = true;
+        var result = await UsuarioService.ResetearPasswordAsync(usuarioReset.Id, nuevaPasswordReset);
+        guardando = false;
+
+        if (result.Succeeded)
+        {
+            mensajeExito = $"Contraseña de '{usuarioReset.Nombre}' reseteada.";
+            usuarioReset = null;
+        }
+        else
+        {
+            mensajeError = string.Join(" ", result.Errors.Select(e => e.Description));
+        }
+    }
+
+    private async Task Eliminar(string id)
+    {
+        var result = await UsuarioService.EliminarUsuarioAsync(id);
+        if (result.Succeeded)
+        {
+            mensajeExito = "Usuario eliminado.";
+            await CargarUsuarios();
+        }
+        else
+        {
+            mensajeError = string.Join(" ", result.Errors.Select(e => e.Description));
+        }
+    }
+
+    private static string BadgeClase(string rol) => rol switch
+    {
+        "Administrador" => "bg-danger",
+        "Logistica"     => "bg-primary",
+        "Venta"         => "bg-success",
+        _               => "bg-secondary"
+    };
+}

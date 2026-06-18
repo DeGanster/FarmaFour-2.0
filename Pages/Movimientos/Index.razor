@@ -1,4 +1,5 @@
 @page "/movimientos"
+@attribute [Authorize(Roles = "Administrador,Logistica,Venta")]
 @inject IMovimientoService MovimientoService
 
 <PageTitle>Historial de Movimientos - FarmaFour</PageTitle>

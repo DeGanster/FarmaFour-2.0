@@ -17,54 +17,94 @@
             </NavLink>
         </div>
 
-        <div class="nav-section-title px-3 mt-2">INVENTARIO</div>
+        @* INVENTARIO: Administrador y Logística *@
+        <AuthorizeView Roles="Administrador,Logistica">
+            <Authorized>
+                <div class="nav-section-title px-3 mt-2">INVENTARIO</div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="medicamentos">
-                <span class="oi oi-medical" aria-hidden="true"></span> Medicamentos
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="lotes">
-                <span class="oi oi-layers" aria-hidden="true"></span> Lotes
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="proveedores">
-                <span class="oi oi-cart" aria-hidden="true"></span> Proveedores
-            </NavLink>
-        </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="medicamentos">
+                        <span class="oi oi-medical" aria-hidden="true"></span> Medicamentos
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="lotes">
+                        <span class="oi oi-layers" aria-hidden="true"></span> Lotes
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="proveedores">
+                        <span class="oi oi-cart" aria-hidden="true"></span> Proveedores
+                    </NavLink>
+                </div>
+            </Authorized>
+        </AuthorizeView>
 
-        <div class="nav-section-title px-3 mt-2">MOVIMIENTOS</div>
+        @* MOVIMIENTOS: Administrador, Logística y Venta *@
+        <AuthorizeView Roles="Administrador,Logistica,Venta">
+            <Authorized>
+                <div class="nav-section-title px-3 mt-2">MOVIMIENTOS</div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="movimientos" Match="NavLinkMatch.All">
-                <span class="oi oi-transfer" aria-hidden="true"></span> Historial
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="movimientos/entrada">
-                <span class="oi oi-arrow-bottom" aria-hidden="true"></span> Nueva Entrada
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="movimientos/salida">
-                <span class="oi oi-arrow-top" aria-hidden="true"></span> Nueva Salida
-            </NavLink>
-        </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="movimientos" Match="NavLinkMatch.All">
+                        <span class="oi oi-transfer" aria-hidden="true"></span> Historial
+                    </NavLink>
+                </div>
 
-        <div class="nav-section-title px-3 mt-2">REPORTES</div>
+                @* Entrada sólo para Logística y Administrador *@
+                <AuthorizeView Roles="Administrador,Logistica">
+                    <Authorized Context="ctxEntrada">
+                        <div class="nav-item px-3">
+                            <NavLink class="nav-link" href="movimientos/entrada">
+                                <span class="oi oi-arrow-bottom" aria-hidden="true"></span> Nueva Entrada
+                            </NavLink>
+                        </div>
+                    </Authorized>
+                </AuthorizeView>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="alertas">
-                <span class="oi oi-bell" aria-hidden="true"></span> Alertas
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="reportes">
-                <span class="oi oi-bar-chart" aria-hidden="true"></span> Reportes
-            </NavLink>
-        </div>
+                @* Salida sólo para Venta y Administrador *@
+                <AuthorizeView Roles="Administrador,Venta">
+                    <Authorized Context="ctxSalida">
+                        <div class="nav-item px-3">
+                            <NavLink class="nav-link" href="movimientos/salida">
+                                <span class="oi oi-arrow-top" aria-hidden="true"></span> Nueva Salida
+                            </NavLink>
+                        </div>
+                    </Authorized>
+                </AuthorizeView>
+            </Authorized>
+        </AuthorizeView>
+
+        @* REPORTES: Administrador y Logística *@
+        <AuthorizeView Roles="Administrador,Logistica">
+            <Authorized>
+                <div class="nav-section-title px-3 mt-2">REPORTES</div>
+
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="alertas">
+                        <span class="oi oi-bell" aria-hidden="true"></span> Alertas
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="reportes">
+                        <span class="oi oi-bar-chart" aria-hidden="true"></span> Reportes
+                    </NavLink>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+
+        @* ADMINISTRACIÓN: sólo Administrador *@
+        <AuthorizeView Roles="Administrador">
+            <Authorized>
+                <div class="nav-section-title px-3 mt-2">ADMINISTRACIÓN</div>
+
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="admin/usuarios">
+                        <span class="oi oi-people" aria-hidden="true"></span> Usuarios
+                    </NavLink>
+                </div>
+            </Authorized>
+        </AuthorizeView>
     </nav>
 </div>
 
