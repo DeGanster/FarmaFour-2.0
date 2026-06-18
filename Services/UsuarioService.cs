@@ -21,7 +21,13 @@ public class UsuarioService(UserManager<Usuario> userManager) : IUsuarioService
 
     public async Task<IdentityResult> CrearUsuarioAsync(string email, string nombre, string password, string rol)
     {
-        var usuario = new Usuario { UserName = email, Email = email, Nombre = nombre };
+        var usuario = new Usuario
+        {
+            UserName = email,
+            Email = email,
+            Nombre = nombre,
+            EmailConfirmed = true   // Sin esto SignInManager rechaza el login
+        };
         var result = await userManager.CreateAsync(usuario, password);
         if (!result.Succeeded) return result;
 

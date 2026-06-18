@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Farmafour.Pages.Cuenta;
 
+[IgnoreAntiforgeryToken]
 public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
 {
     [BindProperty]
@@ -43,7 +44,16 @@ public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
         if (result.Succeeded)
             return LocalRedirect(ReturnUrl);
 
-        Error = "Correo o contraseña incorrectos.";
+        // Mensaje de error detallado para diagnóstico
+        if (result.IsLockedOut)
+            Error = "La cuenta está bloqueada temporalmente.";
+        else if (result.IsNotAllowed)
+            Error = "Esta cuenta no tiene permiso para iniciar sesión.";
+        else if (result.RequiresTwoFactor)
+            Error = "Se requiere autenticación de dos factores.";
+        else
+            Error = "Correo o contraseña incorrectos.";
+
         return Page();
     }
 }

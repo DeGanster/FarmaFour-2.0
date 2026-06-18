@@ -72,12 +72,25 @@ using (var scope = app.Services.CreateScope())
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
     const string adminEmail = "admin@farmafour.com";
     const string adminPassword = "Admin123";
-    if (await userManager.FindByEmailAsync(adminEmail) is null)
+    var adminExistente = await userManager.FindByEmailAsync(adminEmail);
+    if (adminExistente is null)
     {
-        var admin = new Usuario { UserName = adminEmail, Email = adminEmail, Nombre = "Administrador" };
+        var admin = new Usuario
+        {
+            UserName = adminEmail,
+            Email = adminEmail,
+            Nombre = "Administrador",
+            EmailConfirmed = true   // Necesario para que SignInManager permita el login
+        };
         var result = await userManager.CreateAsync(admin, adminPassword);
         if (result.Succeeded)
             await userManager.AddToRoleAsync(admin, "Administrador");
+    }
+    else if (!adminExistente.EmailConfirmed)
+    {
+        // Corregir usuarios existentes que quedaron sin confirmar
+        adminExistente.EmailConfirmed = true;
+        await userManager.UpdateAsync(adminExistente);
     }
 }
 
