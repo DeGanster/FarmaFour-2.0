@@ -13,6 +13,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// Propaga el AuthenticationState a todos los componentes Blazor automáticamente
+builder.Services.AddCascadingAuthenticationState();
+
 // AuthenticationStateProvider revalidante para Blazor Interactive Server
 // Sincroniza el estado de auth con la cookie Identity en cada intervalo
 builder.Services.AddScoped<AuthenticationStateProvider,

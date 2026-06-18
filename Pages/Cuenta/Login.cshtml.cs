@@ -8,35 +8,39 @@ using System.ComponentModel.DataAnnotations;
 namespace Farmafour.Pages.Cuenta;
 
 [IgnoreAntiforgeryToken]
-public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
+public class LoginModel(
+    SignInManager<Usuario> signInManager,
+    ILogger<LoginModel> logger) : PageModel
 {
     [BindProperty]
     public InputModel Input { get; set; } = new();
 
     public string ReturnUrl { get; set; } = "/";
 
-    public string? Error { get; set; }
+    public string? MensajeError { get; set; }
 
     public class InputModel
     {
         [Required(ErrorMessage = "El correo es obligatorio.")]
-        [EmailAddress(ErrorMessage = "Formato de correo inválido.")]
+        [EmailAddress(ErrorMessage = "Ingresa un correo electrónico válido.")]
+        [Display(Name = "Correo electrónico")]
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "La contraseña es obligatoria.")]
         [DataType(DataType.Password)]
+        [Display(Name = "Contraseña")]
         public string Password { get; set; } = string.Empty;
     }
 
     public async Task<IActionResult> OnGetAsync(string? returnUrl = null)
     {
-        // Si ya está autenticado, redirigir directo al inicio
+        // Si ya está autenticado no tiene sentido mostrar el login
         if (signInManager.IsSignedIn(User))
             return Redirect("/");
 
         ReturnUrl = returnUrl ?? "/";
 
-        // Limpiar cualquier cookie de sesión externa residual
+        // Limpiar cookies externas residuales
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
 
         return Page();
@@ -46,27 +50,32 @@ public class LoginModel(SignInManager<Usuario> signInManager) : PageModel
     {
         ReturnUrl = returnUrl ?? "/";
 
-        if (!ModelState.IsValid) return Page();
+        if (!ModelState.IsValid)
+            return Page();
 
         var result = await signInManager.PasswordSignInAsync(
-            Input.Email, Input.Password, isPersistent: false, lockoutOnFailure: false);
+            userName: Input.Email,
+            password: Input.Password,
+            isPersistent: false,
+            lockoutOnFailure: false);
 
         if (result.Succeeded)
         {
-            // Redirect fuerza recarga completa del navegador para que Blazor
-            // reconozca la nueva cookie de autenticación en el circuito del servidor
+            logger.LogInformation("Usuario {Email} inició sesión.", Input.Email);
             var destino = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : "/";
             return Redirect(destino);
         }
 
-        if (result.IsLockedOut)
-            Error = "La cuenta está bloqueada temporalmente.";
-        else if (result.IsNotAllowed)
-            Error = "Esta cuenta no tiene permiso para iniciar sesión.";
-        else if (result.RequiresTwoFactor)
-            Error = "Se requiere autenticación de dos factores.";
-        else
-            Error = "Correo o contraseña incorrectos.";
+        MensajeError = result switch
+        {
+            { IsLockedOut: true }      => "Esta cuenta está bloqueada temporalmente.",
+            { IsNotAllowed: true }     => "Esta cuenta no tiene permiso para iniciar sesión.",
+            { RequiresTwoFactor: true } => "Se requiere autenticación de dos factores.",
+            _                          => "Correo o contraseña incorrectos."
+        };
+
+        logger.LogWarning("Intento de login fallido para {Email}. Resultado: {Result}",
+            Input.Email, MensajeError);
 
         return Page();
     }
