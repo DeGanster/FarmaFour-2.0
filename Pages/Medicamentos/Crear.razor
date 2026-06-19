@@ -6,18 +6,26 @@
 
 <PageTitle>Nuevo Medicamento - FarmaFour</PageTitle>
 
-<div class="d-flex align-items-center mb-3">
-    <a href="/medicamentos" class="btn btn-outline-secondary me-3">
+<!-- Encabezado de página -->
+<div class="form-page-header">
+    <a href="/medicamentos" class="btn btn-outline-secondary btn-sm">
         <span class="oi oi-arrow-left" aria-hidden="true"></span>
     </a>
-    <h2 class="mb-0">Nuevo Medicamento</h2>
+    <div class="form-page-icon">
+        <span class="oi oi-medical" aria-hidden="true"></span>
+    </div>
+    <div>
+        <h2>Nuevo Medicamento</h2>
+        <p class="subtitle">Completa los datos del medicamento a registrar</p>
+    </div>
 </div>
 
 @if (!string.IsNullOrEmpty(error))
 {
-    <div class="alert alert-danger alert-dismissible" role="alert">
-        @error
-        <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
+    <div class="alert alert-danger alert-dismissible d-flex align-items-center gap-2" role="alert">
+        <span class="oi oi-warning" aria-hidden="true"></span>
+        <div>@error</div>
+        <button type="button" class="btn-close ms-auto" @onclick="() => error = string.Empty"></button>
     </div>
 }
 
@@ -25,80 +33,111 @@
     <div class="card-body">
         <EditForm Model="medicamento" OnValidSubmit="Guardar">
             <DataAnnotationsValidator />
-            <div class="row g-3">
-                <div class="col-md-8">
-                    <label class="form-label fw-semibold">Nombre del Medicamento <span class="text-danger">*</span></label>
-                    <InputText @bind-Value="medicamento.Nombre" class="form-control" placeholder="Ej: Paracetamol 500mg" />
-                    <ValidationMessage For="() => medicamento.Nombre" class="text-danger small" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">CÃ³digo de Barras</label>
-                    <InputText @bind-Value="medicamento.CodigoBarras" class="form-control" placeholder="Ej: 7501234567890" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">CategorÃ­a <span class="text-danger">*</span></label>
-                    <InputSelect @bind-Value="medicamento.CategoriaId" class="form-select">
-                        <option value="0">-- Seleccione una categorÃ­a --</option>
-                        @foreach (var cat in categorias)
-                        {
-                            <option value="@cat.Id">@cat.Nombre</option>
-                        }
-                    </InputSelect>
-                    <ValidationMessage For="() => medicamento.CategoriaId" class="text-danger small" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">Laboratorio</label>
-                    <InputText @bind-Value="medicamento.Laboratorio" class="form-control" placeholder="Ej: Bayer, Pfizer..." />
-                </div>
-                <div class="col-12">
-                    <label class="form-label fw-semibold">DescripciÃ³n</label>
-                    <InputTextArea @bind-Value="medicamento.Descripcion" class="form-control" rows="2"
-                                   placeholder="Indicaciones, presentaciÃ³n, etc." />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Stock MÃ­nimo <span class="text-danger">*</span></label>
-                    <InputNumber @bind-Value="medicamento.StockMinimo" class="form-control" min="0" />
-                    <ValidationMessage For="() => medicamento.StockMinimo" class="text-danger small" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Precio de Venta (RD$) <span class="text-danger">*</span></label>
-                    <InputNumber @bind-Value="medicamento.PrecioVenta" class="form-control" min="0" />
-                    <ValidationMessage For="() => medicamento.PrecioVenta" class="text-danger small" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Unidad de Medida <span class="text-danger">*</span></label>
-                    <InputSelect @bind-Value="medicamento.UnidadMedida" class="form-select">
-                        <option value="Unidad">Unidad</option>
-                        <option value="Caja">Caja</option>
-                        <option value="BlÃ­ster">BlÃ­ster</option>
-                        <option value="Frasco">Frasco</option>
-                        <option value="Ampolleta">Ampolleta</option>
-                        <option value="Sobre">Sobre</option>
-                        <option value="Rollo">Rollo</option>
-                    </InputSelect>
-                    <ValidationMessage For="() => medicamento.UnidadMedida" class="text-danger small" />
-                </div>
-                <div class="col-md-3 d-flex align-items-center gap-4 pt-4">
-                    <div class="form-check">
-                        <InputCheckbox @bind-Value="medicamento.RequiereReceta" class="form-check-input" id="receta" />
-                        <label class="form-check-label" for="receta">Requiere Receta</label>
+
+            <!-- Sección: Identificación -->
+            <div class="form-section">
+                <div class="form-section-title">Identificación</div>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">
+                            Nombre del Medicamento <span class="required-mark">*</span>
+                        </label>
+                        <InputText @bind-Value="medicamento.Nombre" class="form-control" placeholder="Ej: Paracetamol 500mg" />
+                        <ValidationMessage For="() => medicamento.Nombre" class="validation-message" />
                     </div>
-                    <div class="form-check">
-                        <InputCheckbox @bind-Value="medicamento.Activo" class="form-check-input" id="activo" />
-                        <label class="form-check-label" for="activo">Activo</label>
+                    <div class="col-md-4">
+                        <label class="form-label">Código de Barras</label>
+                        <InputText @bind-Value="medicamento.CodigoBarras" class="form-control" placeholder="Ej: 7501234567890" />
+                        <span class="form-hint">Opcional — se usa para escaneo</span>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Categoría <span class="required-mark">*</span>
+                        </label>
+                        <InputSelect @bind-Value="medicamento.CategoriaId" class="form-select">
+                            <option value="0">-- Seleccione una categoría --</option>
+                            @foreach (var cat in categorias)
+                            {
+                                <option value="@cat.Id">@cat.Nombre</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => medicamento.CategoriaId" class="validation-message" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Laboratorio / Fabricante</label>
+                        <InputText @bind-Value="medicamento.Laboratorio" class="form-control" placeholder="Ej: Bayer, Pfizer..." />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Descripción</label>
+                        <InputTextArea @bind-Value="medicamento.Descripcion" class="form-control" rows="2"
+                                       placeholder="Indicaciones, presentación, composición, etc." />
                     </div>
                 </div>
             </div>
-            <hr />
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-success" disabled="@guardando">
+
+            <!-- Sección: Comercial -->
+            <div class="form-section">
+                <div class="form-section-title">Datos Comerciales</div>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">
+                            Stock Mínimo <span class="required-mark">*</span>
+                        </label>
+                        <InputNumber @bind-Value="medicamento.StockMinimo" class="form-control" min="0" />
+                        <span class="form-hint">Unidades para alerta de reposición</span>
+                        <ValidationMessage For="() => medicamento.StockMinimo" class="validation-message" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">
+                            Precio de Venta (RD$) <span class="required-mark">*</span>
+                        </label>
+                        <InputNumber @bind-Value="medicamento.PrecioVenta" class="form-control" min="0" />
+                        <ValidationMessage For="() => medicamento.PrecioVenta" class="validation-message" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">
+                            Unidad de Medida <span class="required-mark">*</span>
+                        </label>
+                        <InputSelect @bind-Value="medicamento.UnidadMedida" class="form-select">
+                            <option value="Unidad">Unidad</option>
+                            <option value="Caja">Caja</option>
+                            <option value="Blíster">Blíster</option>
+                            <option value="Frasco">Frasco</option>
+                            <option value="Ampolleta">Ampolleta</option>
+                            <option value="Sobre">Sobre</option>
+                            <option value="Rollo">Rollo</option>
+                        </InputSelect>
+                        <ValidationMessage For="() => medicamento.UnidadMedida" class="validation-message" />
+                    </div>
+                    <div class="col-md-3 d-flex flex-column justify-content-end gap-2 pb-1">
+                        <div class="form-check">
+                            <InputCheckbox @bind-Value="medicamento.RequiereReceta" class="form-check-input" id="receta" />
+                            <label class="form-check-label" for="receta">Requiere Receta</label>
+                        </div>
+                        <div class="form-check">
+                            <InputCheckbox @bind-Value="medicamento.Activo" class="form-check-input" id="activo" />
+                            <label class="form-check-label" for="activo">Activo</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Acciones -->
+            <div class="d-flex gap-2 pt-1">
+                <button type="submit" class="btn btn-primary" disabled="@guardando">
                     @if (guardando)
                     {
-                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                     }
-                    <span class="oi oi-check" aria-hidden="true"></span> Guardar Medicamento
+                    else
+                    {
+                        <span class="oi oi-check" aria-hidden="true"></span>
+                    }
+                    Guardar Medicamento
                 </button>
-                <a href="/medicamentos" class="btn btn-outline-secondary">Cancelar</a>
+                <a href="/medicamentos" class="btn btn-outline-secondary">
+                    <span class="oi oi-x" aria-hidden="true"></span> Cancelar
+                </a>
             </div>
         </EditForm>
     </div>

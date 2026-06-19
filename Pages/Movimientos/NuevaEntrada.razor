@@ -7,21 +7,25 @@
 
 <PageTitle>Nueva Entrada - FarmaFour</PageTitle>
 
-<div class="d-flex align-items-center mb-3">
-    <a href="/movimientos" class="btn btn-outline-secondary me-3">
+<div class="form-page-header">
+    <a href="/movimientos" class="btn btn-outline-secondary btn-sm">
         <span class="oi oi-arrow-left" aria-hidden="true"></span>
     </a>
-    <h2 class="mb-0">
-        <span class="badge bg-success me-2"><span class="oi oi-arrow-bottom" aria-hidden="true"></span></span>
-        Registrar Entrada de Mercancía
-    </h2>
+    <div class="form-page-icon" style="background:#d1fae5;color:#065f46">
+        <span class="oi oi-arrow-bottom" aria-hidden="true"></span>
+    </div>
+    <div>
+        <h2>Registrar Entrada de Mercancía</h2>
+        <p class="subtitle">Registra un nuevo lote en el inventario</p>
+    </div>
 </div>
 
 @if (!string.IsNullOrEmpty(error))
 {
-    <div class="alert alert-danger alert-dismissible" role="alert">
-        @error
-        <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
+    <div class="alert alert-danger alert-dismissible d-flex align-items-center gap-2" role="alert">
+        <span class="oi oi-warning" aria-hidden="true"></span>
+        <div>@error</div>
+        <button type="button" class="btn-close ms-auto" @onclick="() => error = string.Empty"></button>
     </div>
 }
 
@@ -36,15 +40,16 @@
 else
 {
     <div class="card shadow-sm">
-        <div class="card-header bg-success text-white">
-            <strong>Datos del Lote</strong>
-        </div>
         <div class="card-body">
             <EditForm Model="lote" OnValidSubmit="Guardar">
                 <DataAnnotationsValidator />
+
+                <!-- Sección: Medicamento y Proveedor -->
+                <div class="form-section">
+                    <div class="form-section-title">Medicamento y Proveedor</div>
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Medicamento <span class="text-danger">*</span></label>
+                        <label class="form-label">Medicamento <span class="required-mark">*</span></label>
                         <select class="form-select" value="@lote.MedicamentoId" @onchange="OnMedicamentoChanged">
                             <option value="0">-- Seleccione un medicamento --</option>
                             @foreach (var med in medicamentos)
@@ -52,7 +57,7 @@ else
                                 <option value="@med.Id">@med.Nombre (@med.UnidadMedida)</option>
                             }
                         </select>
-                        <ValidationMessage For="() => lote.MedicamentoId" class="text-danger small" />
+                        <ValidationMessage For="() => lote.MedicamentoId" class="validation-message" />
                         @if (lote.MedicamentoId > 0 && medicamentoSeleccionado != null)
                         {
                             <small class="text-muted">
@@ -62,7 +67,7 @@ else
                         }
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Proveedor <span class="text-danger">*</span></label>
+                        <label class="form-label">Proveedor <span class="required-mark">*</span></label>
                         <InputSelect @bind-Value="lote.ProveedorId" class="form-select">
                             <option value="0">-- Seleccione un proveedor --</option>
                             @foreach (var prov in proveedores)
@@ -70,55 +75,69 @@ else
                                 <option value="@prov.Id">@prov.Nombre</option>
                             }
                         </InputSelect>
-                        <ValidationMessage For="() => lote.ProveedorId" class="text-danger small" />
+                            <ValidationMessage For="() => lote.ProveedorId" class="validation-message" />
+                            </div>
+                        </div>
+                        </div>
+
+                        <!-- Sección: Datos del Lote -->
+                        <div class="form-section">
+                            <div class="form-section-title">Datos del Lote</div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Número de Lote <span class="required-mark">*</span></label>                        <InputText @bind-Value="lote.NumeroLote" class="form-control" placeholder="Ej: LOT-2024-001" />
+                        <ValidationMessage For="() => lote.NumeroLote" class="validation-message" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Número de Lote <span class="text-danger">*</span></label>
-                        <InputText @bind-Value="lote.NumeroLote" class="form-control" placeholder="Ej: LOT-2024-001" />
-                        <ValidationMessage For="() => lote.NumeroLote" class="text-danger small" />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Fecha de Fabricación</label>
+                        <label class="form-label">Fecha de Fabricación</label>
                         <InputDate @bind-Value="lote.FechaFabricacion" class="form-control" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Fecha de Vencimiento <span class="text-danger">*</span></label>
+                        <label class="form-label">Fecha de Vencimiento <span class="required-mark">*</span></label>
                         <InputDate @bind-Value="lote.FechaVencimiento" class="form-control" />
                         @if (lote.FechaVencimiento <= DateTime.Today)
                         {
-                            <small class="text-danger">La fecha de vencimiento debe ser futura.</small>
+                            <span class="validation-message">La fecha de vencimiento debe ser futura.</span>
                         }
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Cantidad <span class="text-danger">*</span></label>
+                        <label class="form-label">Cantidad <span class="required-mark">*</span></label>
                         <InputNumber @bind-Value="lote.CantidadInicial" class="form-control" min="1" />
-                        <ValidationMessage For="() => lote.CantidadInicial" class="text-danger small" />
+                        <ValidationMessage For="() => lote.CantidadInicial" class="validation-message" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Precio de Compra (RD$) <span class="text-danger">*</span></label>
+                        <label class="form-label">Precio de Compra (RD$) <span class="required-mark">*</span></label>
                         <InputNumber @bind-Value="lote.PrecioCompra" class="form-control" min="0" />
-                        <ValidationMessage For="() => lote.PrecioCompra" class="text-danger small" />
+                        <ValidationMessage For="() => lote.PrecioCompra" class="validation-message" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Total Compra</label>
-                        <input type="text" class="form-control bg-light"
+                        <label class="form-label">Total Compra</label>
+                        <input type="text" class="form-control" style="background:var(--ff-gray-100)"
                                value="RD$ @((lote.CantidadInicial * lote.PrecioCompra).ToString("N2"))" readonly />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold">Observación</label>
+                        <label class="form-label">Observación</label>
                         <InputText @bind-Value="observacion" class="form-control" placeholder="Notas adicionales sobre esta entrada..." />
                     </div>
                 </div>
-                <hr />
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-success" disabled="@(guardando || lote.FechaVencimiento <= DateTime.Today)">
+                </div>
+
+                <!-- Acciones -->
+                <div class="d-flex gap-2 pt-1">
+                    <button type="submit" class="btn btn-primary" disabled="@(guardando || lote.FechaVencimiento <= DateTime.Today)">
                         @if (guardando)
                         {
-                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                         }
-                        <span class="oi oi-check" aria-hidden="true"></span> Registrar Entrada
+                        else
+                        {
+                            <span class="oi oi-check" aria-hidden="true"></span>
+                        }
+                        Registrar Entrada
                     </button>
-                    <a href="/movimientos" class="btn btn-outline-secondary">Cancelar</a>
+                    <a href="/movimientos" class="btn btn-outline-secondary">
+                        <span class="oi oi-x" aria-hidden="true"></span> Cancelar
+                    </a>
                 </div>
             </EditForm>
         </div>

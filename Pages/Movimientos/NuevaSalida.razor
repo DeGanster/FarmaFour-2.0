@@ -7,21 +7,25 @@
 
 <PageTitle>Nueva Salida - FarmaFour</PageTitle>
 
-<div class="d-flex align-items-center mb-3">
-    <a href="/movimientos" class="btn btn-outline-secondary me-3">
+<div class="form-page-header">
+    <a href="/movimientos" class="btn btn-outline-secondary btn-sm">
         <span class="oi oi-arrow-left" aria-hidden="true"></span>
     </a>
-    <h2 class="mb-0">
-        <span class="badge bg-danger me-2"><span class="oi oi-arrow-top" aria-hidden="true"></span></span>
-        Registrar Salida / Despacho
-    </h2>
+    <div class="form-page-icon" style="background:#fee2e2;color:#991b1b">
+        <span class="oi oi-arrow-top" aria-hidden="true"></span>
+    </div>
+    <div>
+        <h2>Registrar Salida / Despacho</h2>
+        <p class="subtitle">Registra la salida de productos del inventario</p>
+    </div>
 </div>
 
 @if (!string.IsNullOrEmpty(error))
 {
-    <div class="alert alert-danger alert-dismissible" role="alert">
-        @error
-        <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
+    <div class="alert alert-danger alert-dismissible d-flex align-items-center gap-2" role="alert">
+        <span class="oi oi-warning" aria-hidden="true"></span>
+        <div>@error</div>
+        <button type="button" class="btn-close ms-auto" @onclick="() => error = string.Empty"></button>
     </div>
 }
 
@@ -36,13 +40,14 @@
 else
 {
     <div class="card shadow-sm">
-        <div class="card-header bg-danger text-white">
-            <strong>Datos del Despacho</strong>
-        </div>
         <div class="card-body">
+
+            <!-- Sección: Selección de producto -->
+            <div class="form-section">
+                <div class="form-section-title">Selección de Producto</div>
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Medicamento <span class="text-danger">*</span></label>
+                    <label class="form-label">Medicamento <span class="required-mark">*</span></label>
                     <select class="form-select" @onchange="OnMedicamentoChanged">
                         <option value="0">-- Seleccione un medicamento --</option>
                         @foreach (var med in medicamentos)
@@ -64,7 +69,7 @@ else
                     }
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Lote <span class="text-danger">*</span></label>
+                    <label class="form-label">Lote <span class="required-mark">*</span></label>
                     @if (medicamentoIdSeleccionado == 0)
                     {
                         <select class="form-select" disabled>
@@ -98,7 +103,7 @@ else
                     }
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold">Cantidad <span class="text-danger">*</span></label>
+                    <label class="form-label">Cantidad <span class="required-mark">*</span></label>
                     <input type="number" class="form-control" @bind="cantidad" min="1"
                            max="@(loteSeleccionado?.CantidadDisponible ?? 9999)" />
                     @if (loteSeleccionado != null)
@@ -107,22 +112,30 @@ else
                     }
                 </div>
                 <div class="col-md-9">
-                    <label class="form-label fw-semibold">Observación</label>
+                    <label class="form-label">Observación</label>
                     <input type="text" class="form-control" @bind="observacion"
                            placeholder="Motivo de salida, nombre del paciente, receta N°..." />
                 </div>
             </div>
-            <hr />
-            <div class="d-flex gap-2">
+            </div>
+
+            <!-- Acciones -->
+            <div class="d-flex gap-2 pt-1">
                 <button class="btn btn-danger" @onclick="Guardar"
                         disabled="@(guardando || loteIdSeleccionado == 0 || cantidad <= 0)">
                     @if (guardando)
                     {
-                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                     }
-                    <span class="oi oi-check" aria-hidden="true"></span> Confirmar Salida
+                    else
+                    {
+                        <span class="oi oi-check" aria-hidden="true"></span>
+                    }
+                    Confirmar Salida
                 </button>
-                <a href="/movimientos" class="btn btn-outline-secondary">Cancelar</a>
+                <a href="/movimientos" class="btn btn-outline-secondary">
+                    <span class="oi oi-x" aria-hidden="true"></span> Cancelar
+                </a>
             </div>
         </div>
     </div>

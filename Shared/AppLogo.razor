@@ -1,0 +1,20 @@
+@* AppLogo.razor - Logo reutilizable de FarmaFour
+   Parámetros:
+   - Variant: "dark" (para fondos claros), "white" (para fondos oscuros)
+   - Height: altura en píxeles, por defecto 48
+*@
+
+@if (Variant == "white")
+{
+    <img src="/img/logo-white.svg" alt="FarmaFour" height="@Height" class="app-logo @CssClass" />
+}
+else
+{
+    <img src="/img/logo.svg" alt="FarmaFour" height="@Height" class="app-logo @CssClass" />
+}
+
+@code {
+    [Parameter] public string Variant { get; set; } = "dark";
+    [Parameter] public int Height { get; set; } = 48;
+    [Parameter] public string CssClass { get; set; } = "";
+}

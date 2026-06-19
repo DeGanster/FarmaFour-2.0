@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 60" role="img" aria-label="FarmaFour Logo">
+  <defs>
+	<linearGradient id="gradw" x1="0%" y1="0%" x2="100%" y2="100%">
+	  <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0.25" />
+	  <stop offset="100%" style="stop-color:#ffffff;stop-opacity:0.1" />
+	</linearGradient>
+  </defs>
+
+  <!-- Fondo del ícono translúcido -->
+  <rect x="2" y="2" width="56" height="56" rx="14" fill="url(#gradw)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+
+  <!-- Cruz farmacéutica -->
+  <rect x="23" y="13" width="14" height="34" rx="4" fill="white" opacity="0.9"/>
+  <rect x="13" y="23" width="34" height="14" rx="4" fill="white" opacity="0.9"/>
+  <circle cx="30" cy="30" r="4" fill="rgba(0,0,0,0.2)"/>
+
+  <!-- Texto FARMA blanco -->
+  <text x="70" y="32"
+		font-family="'Segoe UI', system-ui, -apple-system, sans-serif"
+		font-size="22"
+		font-weight="800"
+		fill="white"
+		letter-spacing="-0.5">FARMA</text>
+
+  <!-- Texto FOUR verde claro -->
+  <text x="70" y="52"
+		font-family="'Segoe UI', system-ui, -apple-system, sans-serif"
+		font-size="14"
+		font-weight="600"
+		fill="#74c69d"
+		letter-spacing="3">FOUR</text>
+</svg>
