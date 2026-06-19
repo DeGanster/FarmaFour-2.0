@@ -433,7 +433,7 @@
                 <p>Sistema de Inventario Farmaceutico</p>
             </div>
 
-            <h2 class="form-heading">Bienvenido de nuevo</h2>
+            <h2 class="form-heading">¡Bienvenido!</h2>
             <p class="form-lead">Ingresa tus credenciales para continuar</p>
 
             @if (!string.IsNullOrEmpty(Model.MensajeError))
@@ -467,7 +467,7 @@
                            autofocus />
                 </div>
                 <div id="emailError" class="f-err"></div>
-                <span asp-validation-for="Input.Email" class="f-err on"></span>
+                    <!--<span asp-validation-for="Input.Email" class="f-err on"></span>-->
 
                 <!-- Password -->
                 <label class="ff-label mt-4 d-block" for="passwordInput">Contrasena</label>
@@ -495,7 +495,7 @@
                     </button>
                 </div>
                 <div id="pwError" class="f-err"></div>
-                <span asp-validation-for="Input.Password" class="f-err on"></span>
+                    <!--<span asp-validation-for="Input.Password" class="f-err on"></span>-->
 
                 <!-- Boton submit -->
                 <button type="submit" class="btn-ingresar" id="btnLogin">
